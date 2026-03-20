@@ -1,52 +1,14 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:geolocator/geolocator.dart';
 import 'location_data.dart';
 
 /// Free reverse geocoding powered by BigDataCloud.
-/// No API key needed. GPS with automatic IP geolocation fallback.
+/// No API key needed. Works with any GPS coordinates or falls back to IP geolocation.
 class GeoLocation {
-  static const String _apiUrl = 'https://api.bigdatacloud.net/data/reverse-geocode-client';
+  static const String _apiUrl =
+      'https://api.bigdatacloud.net/data/reverse-geocode-client';
 
-  /// Detect the user's location automatically.
-  /// Tries GPS first, falls back to IP geolocation if GPS is unavailable or denied.
-  ///
-  /// [language] — ISO 639-1 language code for locality names (default: 'en')
-  /// [timeout] — GPS timeout in seconds (default: 10)
-  static Future<LocationData> detect({
-    String language = 'en',
-    int timeout = 10,
-  }) async {
-    double? lat;
-    double? lng;
-
-    // Try GPS
-    try {
-      final permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        await Geolocator.requestPermission();
-      }
-
-      final finalPermission = await Geolocator.checkPermission();
-      if (finalPermission == LocationPermission.whileInUse ||
-          finalPermission == LocationPermission.always) {
-        final position = await Geolocator.getCurrentPosition(
-          locationSettings: LocationSettings(
-            accuracy: LocationAccuracy.high,
-            timeLimit: Duration(seconds: timeout),
-          ),
-        );
-        lat = position.latitude;
-        lng = position.longitude;
-      }
-    } catch (_) {
-      // GPS failed — fall through to IP fallback
-    }
-
-    return reverseGeocode(latitude: lat, longitude: lng, language: language);
-  }
-
-  /// Reverse geocode specific coordinates.
+  /// Reverse geocode coordinates to location data.
   /// If no coordinates provided, uses IP geolocation fallback.
   ///
   /// [latitude] — GPS latitude (optional)

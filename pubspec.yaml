@@ -10,7 +10,6 @@ environment:
 
 dependencies:
   http: ^1.2.0
-  geolocator: ^13.0.0
 
 dev_dependencies:
   lints: ^5.0.0
