@@ -30,7 +30,6 @@ import 'package:bigdatacloud_reverse_geocode_client/bigdatacloud_reverse_geocode
 final location = await GeoLocation.detect();
 print('${location.city}, ${location.countryName}'); // "Adelaide, Australia"
 
-// Reverse geocode specific coordinates
 
 
 // Multi-language support
@@ -59,7 +58,6 @@ static Future<LocationData> detect({
 ```
 
 
-Reverse geocode specific coordinates, or use IP geolocation if no coordinates provided.
 
 ```dart
 
