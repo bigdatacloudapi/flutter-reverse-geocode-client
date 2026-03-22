@@ -15,18 +15,15 @@ class GeoLocation {
   /// [longitude] — GPS longitude (optional)
   /// [language] — ISO 639-1 language code (default: 'en')
   static Future<LocationData> reverseGeocode({
-    double? latitude,
-    double? longitude,
+    required double latitude,
+    required double longitude,
     String language = 'en',
   }) async {
     final params = <String, String>{
       'localityLanguage': language,
+      'latitude': latitude.toString(),
+      'longitude': longitude.toString(),
     };
-
-    if (latitude != null && longitude != null) {
-      params['latitude'] = latitude.toString();
-      params['longitude'] = longitude.toString();
-    }
 
     final uri = Uri.parse(_apiUrl).replace(queryParameters: params);
     final response = await http.get(uri);

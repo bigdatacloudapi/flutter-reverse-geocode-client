@@ -36,7 +36,6 @@ final coords = await GeoLocation.reverseGeocode(
   longitude: 138.6007,
 );
 
-// IP geolocation only (no coordinates)
 final ipLocation = await GeoLocation.reverseGeocode();
 
 // Multi-language support
