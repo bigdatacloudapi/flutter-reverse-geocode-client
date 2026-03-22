@@ -1,6 +1,6 @@
 name: bigdatacloud_reverse_geocode_client
 description: Free reverse geocoding for Flutter/Dart — get city, country, and locality from GPS coordinates with automatic IP geolocation fallback. No API key needed.
-version: 1.0.1
+version: 1.0.2
 homepage: https://www.bigdatacloud.com
 repository: https://github.com/bigdatacloudapi/flutter-reverse-geocode-client
 issue_tracker: https://github.com/bigdatacloudapi/flutter-reverse-geocode-client/issues

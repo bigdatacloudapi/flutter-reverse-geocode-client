@@ -31,12 +31,7 @@ final location = await GeoLocation.detect();
 print('${location.city}, ${location.countryName}'); // "Adelaide, Australia"
 
 // Reverse geocode specific coordinates
-final coords = await GeoLocation.reverseGeocode(
-  latitude: -34.9285,
-  longitude: 138.6007,
-);
 
-final ipLocation = await GeoLocation.reverseGeocode();
 
 // Multi-language support
 final jaLocation = await GeoLocation.detect(language: 'ja');
@@ -63,17 +58,10 @@ static Future<LocationData> detect({
 })
 ```
 
-### `GeoLocation.reverseGeocode()`
 
 Reverse geocode specific coordinates, or use IP geolocation if no coordinates provided.
 
 ```dart
-static Future<LocationData> reverseGeocode({
-  double? latitude,        // GPS latitude (optional)
-  double? longitude,       // GPS longitude (optional)
-  String language = 'en',  // ISO 639-1 language code
-})
-```
 
 ### `LocationData` Fields
 

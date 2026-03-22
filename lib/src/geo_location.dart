@@ -14,7 +14,7 @@ class GeoLocation {
   /// [latitude] — GPS latitude (optional)
   /// [longitude] — GPS longitude (optional)
   /// [language] — ISO 639-1 language code (default: 'en')
-  static Future<LocationData> reverseGeocode({
+  static Future<LocationData> _reverseGeocode({
     required double latitude,
     required double longitude,
     String language = 'en',
