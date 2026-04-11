@@ -108,9 +108,20 @@ Add to `ios/Runner/Info.plist`:
 - **Fast** — Global CDN-backed API with low latency
 - **Privacy-friendly** — IP geolocation fallback means you can get approximate location without GPS permissions
 
-## Fair Use
+## Fair Use Policy
 
-The free client API is intended for moderate use from end-user devices. For high-volume server-side usage, please use the [authenticated API](https://www.bigdatacloud.com/packages/reverse-geocoding) with an API key.
+This library uses BigDataCloud's free client-side reverse geocoding API (`api.bigdatacloud.net`), governed by the [Fair Use Policy](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api).
+
+**This API is for resolving the current, real-time location of the calling device only.**
+
+Key rules:
+- **Client-side only** — requests must originate directly from the device being located, not from a server or automated script
+- **Real-time coordinates only** — only live GPS/WiFi coordinates obtained at the moment of the call are permitted. Pre-stored, cached, or externally-sourced coordinates are strictly **not allowed**
+- **User consent required** — coordinates must be obtained via platform geolocation APIs with the user's explicit permission
+
+Violations result in a **402 error and your IP address being banned**.
+
+If you need to geocode coordinates you already have, or need server-side geocoding, use the [Reverse Geocoding API](https://www.bigdatacloud.com/docs/reverse-geocoding) with a free API key instead — it includes 50,000 free queries per month.
 
 ## Need More?
 
