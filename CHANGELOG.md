@@ -1,4 +1,4 @@
-## 1.1.0 - 2026-12-09 (Unreleased)
+## 1.1.0 - 2026-12-09
 
 ### Added
 - Implemented `GeoLocation.detect()` method that was documented but not present in 1.0.x

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:bigdatacloud_reverse_geocode_client/src/geo_location.dart';
+import 'package:bigdatacloud_reverse_geocode_client/src/api_client.dart';
 
 void main() {
   group('GeoLocation exceptions', () {
@@ -35,14 +36,14 @@ void main() {
     });
   });
 
-  group('GeoLocation.reverseGeocode', () {
+  group('ApiClient.reverseGeocode', () {
     test('throws FairUseViolationException on HTTP 402', () async {
       final mockClient = MockClient((request) async {
         return http.Response('', 402);
       });
 
       expect(
-        () => GeoLocation.reverseGeocode(
+        () => ApiClient.reverseGeocode(
           latitude: -34.9285,
           longitude: 138.6007,
           client: mockClient,
@@ -61,7 +62,7 @@ void main() {
       });
 
       try {
-        await GeoLocation.reverseGeocode(
+        await ApiClient.reverseGeocode(
           latitude: 999,
           longitude: 999,
           client: mockClient,
@@ -90,7 +91,7 @@ void main() {
         );
       });
 
-      final result = await GeoLocation.reverseGeocode(
+      final result = await ApiClient.reverseGeocode(
         latitude: -34.9285,
         longitude: 138.6007,
         client: mockClient,
@@ -120,7 +121,7 @@ void main() {
         );
       });
 
-      final result = await GeoLocation.reverseGeocode(
+      final result = await ApiClient.reverseGeocode(
         client: mockClient,
       );
 

@@ -1,8 +1,6 @@
 import 'dart:async';
-import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:http/http.dart' as http;
+import 'api_client.dart';
 import 'location_data.dart';
 
 /// Exception thrown when BigDataCloud API returns a 402 status code.
@@ -33,9 +31,6 @@ class ReverseGeocodeException implements Exception {
 /// Free reverse geocoding powered by BigDataCloud.
 /// No API key needed. Resolves the current device's real-time GPS location only.
 class GeoLocation {
-  static const String _apiUrl =
-      'https://api.bigdatacloud.net/data/reverse-geocode-client';
-
   /// Automatically detects the user's location.
   ///
   /// Attempts to get the device's current GPS position first. If location
@@ -72,81 +67,10 @@ class GeoLocation {
       position = null;
     }
 
-    return _reverseGeocode(
+    return ApiClient.reverseGeocode(
       latitude: position?.latitude,
       longitude: position?.longitude,
       language: language,
     );
   }
-
-  /// Reverse geocode coordinates to location data.
-  /// If no coordinates provided, uses IP geolocation fallback.
-  ///
-  /// [latitude] — GPS latitude (optional)
-  /// [longitude] — GPS longitude (optional)
-  /// [language] — ISO 639-1 language code (default: 'en')
-  /// [client] — HTTP client for testing purposes
-  @visibleForTesting
-  static Future<LocationData> reverseGeocode({
-    double? latitude,
-    double? longitude,
-    String language = 'en',
-    http.Client? client,
-  }) async {
-    final params = <String, String>{
-      'localityLanguage': language,
-    };
-
-    if (latitude != null && longitude != null) {
-      params['latitude'] = latitude.toString();
-      params['longitude'] = longitude.toString();
-    }
-
-    final uri = Uri.parse(_apiUrl).replace(queryParameters: params);
-    final httpClient = client ?? http.Client();
-    final response = await httpClient.get(uri);
-
-    if (client == null) {
-      httpClient.close();
-    }
-
-    if (response.statusCode == 402) {
-      throw FairUseViolationException(
-        'HTTP 402: Fair-use policy violation. IP address temporarily banned.',
-      );
-    }
-
-    if (response.statusCode == 400) {
-      try {
-        final json = jsonDecode(response.body) as Map<String, dynamic>;
-        final description = json['description'] as String? ?? 'Invalid request';
-        throw ReverseGeocodeException(400, description);
-      } catch (e) {
-        if (e is ReverseGeocodeException) rethrow;
-        throw ReverseGeocodeException(
-            400, 'Invalid coordinates or request parameters');
-      }
-    }
-
-    if (response.statusCode != 200) {
-      throw ReverseGeocodeException(
-        response.statusCode,
-        'BigDataCloud API returned ${response.statusCode}',
-      );
-    }
-
-    final json = jsonDecode(response.body) as Map<String, dynamic>;
-    return LocationData.fromJson(json);
-  }
-
-  static Future<LocationData> _reverseGeocode({
-    double? latitude,
-    double? longitude,
-    String language = 'en',
-  }) =>
-      reverseGeocode(
-        latitude: latitude,
-        longitude: longitude,
-        language: language,
-      );
 }
