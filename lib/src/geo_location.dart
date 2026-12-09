@@ -1,12 +1,86 @@
 import 'dart:convert';
+import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'location_data.dart';
 
+/// Exception thrown when BigDataCloud API returns a 402 status code.
+/// This indicates the caller has been banned for fair-use policy violations.
+class FairUseViolationException implements Exception {
+  final String message;
+
+  FairUseViolationException(this.message);
+
+  @override
+  String toString() =>
+      'FairUseViolationException: $message\n\n'
+      'Your IP address has been banned for violating BigDataCloud\'s fair-use policy.\n'
+      'The free client-side API is for resolving the current device\'s real-time location only.\n'
+      'See: https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-apis';
+}
+
+/// Exception thrown when the API returns an error response.
+class ReverseGeocodeException implements Exception {
+  final int statusCode;
+  final String message;
+
+  ReverseGeocodeException(this.statusCode, this.message);
+
+  @override
+  String toString() => 'ReverseGeocodeException ($statusCode): $message';
+}
+
 /// Free reverse geocoding powered by BigDataCloud.
-/// No API key needed. Works with any GPS coordinates or falls back to IP geolocation.
+/// No API key needed. Resolves the current device's real-time GPS location only.
 class GeoLocation {
   static const String _apiUrl =
       'https://api.bigdatacloud.net/data/reverse-geocode-client';
+
+  /// Automatically detects the user's location.
+  ///
+  /// Attempts to get the device's current GPS position first. If location
+  /// permission is denied or unavailable, calls the API with no coordinates
+  /// to fall back to IP geolocation.
+  ///
+  /// [language] — ISO 639-1 language code for locality names (default: 'en')
+  ///
+  /// Throws [FairUseViolationException] if the IP has been banned (HTTP 402).
+  /// Throws [ReverseGeocodeException] for other API errors.
+  static Future<LocationData> detect({String language = 'en'}) async {
+    Position? position;
+
+    try {
+      final permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        final requested = await Geolocator.requestPermission();
+        if (requested == LocationPermission.denied ||
+            requested == LocationPermission.deniedForever) {
+          position = null;
+        }
+      }
+
+      if (position == null &&
+          permission != LocationPermission.deniedForever &&
+          permission != LocationPermission.denied) {
+        position = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.best,
+            timeLimit: Duration(seconds: 10),
+          ),
+        ).timeout(
+          const Duration(seconds: 10),
+          onTimeout: () => throw TimeoutException('GPS timeout'),
+        );
+      }
+    } catch (e) {
+      position = null;
+    }
+
+    return _reverseGeocode(
+      latitude: position?.latitude,
+      longitude: position?.longitude,
+      language: language,
+    );
+  }
 
   /// Reverse geocode coordinates to location data.
   /// If no coordinates provided, uses IP geolocation fallback.
@@ -15,24 +89,55 @@ class GeoLocation {
   /// [longitude] — GPS longitude (optional)
   /// [language] — ISO 639-1 language code (default: 'en')
   static Future<LocationData> _reverseGeocode({
-    required double latitude,
-    required double longitude,
+    double? latitude,
+    double? longitude,
     String language = 'en',
   }) async {
     final params = <String, String>{
       'localityLanguage': language,
-      'latitude': latitude.toString(),
-      'longitude': longitude.toString(),
     };
+
+    if (latitude != null && longitude != null) {
+      params['latitude'] = latitude.toString();
+      params['longitude'] = longitude.toString();
+    }
 
     final uri = Uri.parse(_apiUrl).replace(queryParameters: params);
     final response = await http.get(uri);
 
+    if (response.statusCode == 402) {
+      throw FairUseViolationException(
+        'HTTP 402: Fair-use policy violation. IP address banned.',
+      );
+    }
+
+    if (response.statusCode == 400) {
+      try {
+        final json = jsonDecode(response.body) as Map<String, dynamic>;
+        final description = json['description'] as String? ?? 'Invalid request';
+        throw ReverseGeocodeException(400, description);
+      } catch (e) {
+        if (e is ReverseGeocodeException) rethrow;
+        throw ReverseGeocodeException(
+            400, 'Invalid coordinates or request parameters');
+      }
+    }
+
     if (response.statusCode != 200) {
-      throw Exception('BigDataCloud API returned ${response.statusCode}');
+      throw ReverseGeocodeException(
+        response.statusCode,
+        'BigDataCloud API returned ${response.statusCode}',
+      );
     }
 
     final json = jsonDecode(response.body) as Map<String, dynamic>;
     return LocationData.fromJson(json);
   }
+}
+
+class TimeoutException implements Exception {
+  final String message;
+  TimeoutException(this.message);
+  @override
+  String toString() => message;
 }

@@ -1,10 +1,10 @@
 # bigdatacloud_reverse_geocode_client
 
-Free reverse geocoding for Flutter & Dart — detect city, country, and locality from GPS with automatic IP fallback. **No API key needed.**
+Free reverse geocoding for Flutter & Dart — detect city, country, and locality from the device's current GPS location with automatic IP fallback. **No API key needed.**
 
 [![pub package](https://img.shields.io/pub/v/bigdatacloud_reverse_geocode_client.svg)](https://pub.dev/packages/bigdatacloud_reverse_geocode_client)
 
-Powered by [BigDataCloud's](https://www.bigdatacloud.com) free reverse geocoding API with patented geocoding accuracy.
+Powered by [BigDataCloud's](https://www.bigdatacloud.com) free client-side reverse geocoding API.
 
 ## Install
 
@@ -12,7 +12,7 @@ Add to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  bigdatacloud_reverse_geocode_client: ^1.0.0
+  bigdatacloud_reverse_geocode_client: ^1.1.0
 ```
 
 Then run:
@@ -26,21 +26,28 @@ flutter pub get
 ```dart
 import 'package:bigdatacloud_reverse_geocode_client/bigdatacloud_reverse_geocode_client.dart';
 
-// Auto-detect: GPS first, IP fallback
-final location = await GeoLocation.detect();
-print('${location.city}, ${location.countryName}'); // "Adelaide, Australia"
-
-
+// Auto-detect: GPS first, IP fallback if permission denied
+try {
+  final location = await GeoLocation.detect();
+  print('${location.city}, ${location.countryName}');
+  print('Locality: ${location.locality}');
+  print('Postcode: ${location.postcode}');
+  print('Source: ${location.lookupSource}');
+} on FairUseViolationException catch (e) {
+  print('Fair use violation: $e');
+} on ReverseGeocodeException catch (e) {
+  print('Geocoding error: $e');
+}
 
 // Multi-language support
-final jaLocation = await GeoLocation.detect(language: 'ja');
-print(jaLocation.countryName); // "日本"
+final location = await GeoLocation.detect(language: 'ja');
+print(location.countryName); // Japanese country name
 ```
 
 ## How It Works
 
-1. **GPS first** — `GeoLocation.detect()` requests device GPS coordinates via the `geolocator` package
-2. **Automatic fallback** — If GPS is unavailable, denied, or times out, the API automatically resolves location from the device's IP address
+1. **GPS first** — `GeoLocation.detect()` requests the device's current GPS coordinates via the `geolocator` package with `maximumAge: 0` to get a fresh fix
+2. **Automatic fallback** — If GPS permission is denied or unavailable, the API automatically resolves location from the device's IP address
 3. **Reverse geocode** — Coordinates (or IP) are sent to BigDataCloud's free API endpoint which returns locality data
 4. **No API key** — The client endpoint is completely free with no authentication required
 
@@ -48,18 +55,17 @@ print(jaLocation.countryName); // "日本"
 
 ### `GeoLocation.detect()`
 
-Automatically detects the user's location. Tries GPS first, falls back to IP geolocation.
+Automatically detects the user's current location. Requests a fresh GPS fix first; falls back to IP geolocation if permission is denied.
 
 ```dart
 static Future<LocationData> detect({
   String language = 'en',  // ISO 639-1 language code
-  int timeout = 10,        // GPS timeout in seconds
 })
 ```
 
-
-
-```dart
+**Throws:**
+- `FairUseViolationException` — HTTP 402, IP address banned for fair-use violations
+- `ReverseGeocodeException` — Other API errors (e.g., HTTP 400 for invalid coordinates)
 
 ### `LocationData` Fields
 
@@ -67,16 +73,23 @@ static Future<LocationData> detect({
 |-------|------|-------------|
 | `latitude` | `double` | Latitude of the resolved location |
 | `longitude` | `double` | Longitude of the resolved location |
-| `lookupSource` | `String` | `"coordinates"` or `"ipGeolocation"` |
+| `lookupSource` | `LookupSource` | `coordinates` or `ipGeolocation` |
+| `localityLanguageRequested` | `String?` | Requested language code |
 | `continent` | `String` | Continent name |
 | `continentCode` | `String` | Continent code (e.g., `"OC"`) |
 | `countryName` | `String` | Country name |
 | `countryCode` | `String` | ISO 3166-1 alpha-2 country code |
 | `principalSubdivision` | `String` | State/province/region |
-| `principalSubdivisionCode` | `String` | Subdivision code |
+| `principalSubdivisionCode` | `String` | Subdivision code (e.g., `"AU-SA"`) |
 | `city` | `String` | City name |
 | `locality` | `String` | Locality/suburb name |
 | `postcode` | `String` | Postal/zip code |
+| `plusCode` | `String?` | Plus Code (e.g., `"4QQW3JC2+J7"`) |
+| `localityInfo` | `Map<String, dynamic>?` | Administrative and informative locality data |
+| `fips` | `String?` | FIPS code (US locations) |
+| `csdCode` | `String?` | CSD code (Canadian locations) |
+
+**Note:** Ocean points and remote locations may return empty strings for `city`, `countryName`, etc., and `localityInfo.administrative` may be an empty array.
 
 ## Android / iOS Setup
 
@@ -100,36 +113,29 @@ Add to `ios/Runner/Info.plist`:
 <string>This app needs access to your location to provide relevant local information.</string>
 ```
 
-## Why BigDataCloud?
-
-- **Free** — No API key, no signup, no credit card
-- **Patented accuracy** — BigDataCloud's boundary datasets use proprietary geocoding technology
-- **100+ languages** — Locality names in over 100 languages via the `language` parameter
-- **Fast** — Global CDN-backed API with low latency
-- **Privacy-friendly** — IP geolocation fallback means you can get approximate location without GPS permissions
-
 ## Fair Use Policy
 
-This library uses BigDataCloud's free client-side reverse geocoding API (`api.bigdatacloud.net`), governed by the [Fair Use Policy](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api).
+This library uses BigDataCloud's free client-side reverse geocoding API, governed by the [Fair Use Policy](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-apis).
 
-**This API is for resolving the current, real-time location of the calling device only.**
+**They resolve the current device's real-time GPS location only.** See the [Fair Use Policy](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-apis) for details.
+
+**This API is for client-side use only.** For server-side geocoding or if you need to geocode coordinates you already have, use BigDataCloud's [keyed Reverse Geocoding API](https://www.bigdatacloud.com/docs/sdks) instead.
 
 Key rules:
-- **Client-side only** — requests must originate directly from the device being located, not from a server or automated script
-- **Real-time coordinates only** — only live GPS/WiFi coordinates obtained at the moment of the call are permitted. Pre-stored, cached, or externally-sourced coordinates are strictly **not allowed**
-- **User consent required** — coordinates must be obtained via platform geolocation APIs with the user's explicit permission
+- **Fresh fixes only** — This library requests GPS coordinates with `maximumAge: 0` to get a fresh fix. Coordinates are not cached or persisted on the device.
+- **No caller-supplied coordinates** — The public API does not accept coordinates as parameters. It resolves only the current device's real-time location.
+- **User consent required** — Coordinates are obtained via platform geolocation APIs with the user's explicit permission.
+- **IP fallback** — If location permission is denied or unavailable, the API is called with no coordinates, triggering IP-based geolocation.
 
-Violations result in a **402 error and your IP address being banned**.
-
-If you need to geocode coordinates you already have, or need server-side geocoding, use the [Reverse Geocoding API](https://www.bigdatacloud.com/docs/reverse-geocoding) with a free API key instead — it includes 50,000 free queries per month.
+Violations result in a **402 error and your IP address being banned** (`FairUseViolationException`).
 
 ## Need More?
 
-BigDataCloud offers a full suite of geocoding and IP intelligence packages:
+BigDataCloud offers server-side geocoding with extended data:
 
-- **[Reverse Geocoding](https://www.bigdatacloud.com/packages/reverse-geocoding)** — Full-featured server-side reverse geocoding with extended data
+- **[Reverse Geocoding API](https://www.bigdatacloud.com/docs/api/free-reverse-geocode-to-city-api)** — Full documentation for the free tier
+- **[BigDataCloud SDKs](https://www.bigdatacloud.com/docs/sdks)** — Server-side SDKs for multiple languages
 - **[IP Geolocation](https://www.bigdatacloud.com/packages/ip-geolocation)** — Detailed IP-based location data
-- **[Network Engineering](https://www.bigdatacloud.com/packages/network-engineering)** — ASN, carrier, and network data
 
 Visit [bigdatacloud.com](https://www.bigdatacloud.com) for the complete API catalogue.
 

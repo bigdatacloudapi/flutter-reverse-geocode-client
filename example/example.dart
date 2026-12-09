@@ -6,16 +6,26 @@ void main() async {
     final location = await GeoLocation.detect();
     print('City: ${location.city}');
     print('Country: ${location.countryName}');
+    print('Locality: ${location.locality}');
+    print('Postcode: ${location.postcode}');
     print('Source: ${location.lookupSource}');
+  } on FairUseViolationException catch (e) {
+    print('Fair use violation: $e');
+  } on ReverseGeocodeException catch (e) {
+    print('Geocoding error: $e');
   } catch (e) {
-    print('Error: $e');
+    print('Unexpected error: $e');
   }
 
   // Detect with different language
   try {
     final location = await GeoLocation.detect(language: 'ja');
-    print('Country: ${location.countryName}'); // 日本
+    print('Country (Japanese): ${location.countryName}');
+  } on FairUseViolationException catch (e) {
+    print('Fair use violation: $e');
+  } on ReverseGeocodeException catch (e) {
+    print('Geocoding error: $e');
   } catch (e) {
-    print('Error: $e');
+    print('Unexpected error: $e');
   }
 }
