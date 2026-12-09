@@ -15,7 +15,7 @@ class FairUseViolationException implements Exception {
       'FairUseViolationException: $message\n\n'
       'Your IP address has been banned for violating BigDataCloud\'s fair-use policy.\n'
       'The free client-side API is for resolving the current device\'s real-time location only.\n'
-      'See: https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-apis';
+      'See: https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api';
 }
 
 /// Exception thrown when the API returns an error response.

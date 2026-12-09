@@ -115,9 +115,9 @@ Add to `ios/Runner/Info.plist`:
 
 ## Fair Use Policy
 
-This library uses BigDataCloud's free client-side reverse geocoding API, governed by the [Fair Use Policy](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-apis).
+This library uses BigDataCloud's free client-side reverse geocoding API, governed by the [Fair Use Policy](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api).
 
-**They resolve the current device's real-time GPS location only.** See the [Fair Use Policy](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-apis) for details.
+**They resolve the current device's real-time GPS location only.** See the [Fair Use Policy](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api) for details.
 
 **This API is for client-side use only.** For server-side geocoding or if you need to geocode coordinates you already have, use BigDataCloud's [keyed Reverse Geocoding API](https://www.bigdatacloud.com/docs/sdks) instead.
 
