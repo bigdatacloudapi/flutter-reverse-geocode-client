@@ -21,6 +21,19 @@ jobs:
         flutter-version: '3.24.0'
         channel: 'stable'
     
+    - name: Set up Dart
+      uses: dart-lang/setup-dart@v1
+    
+    - name: Verify tag matches pubspec version
+      run: |
+        TAG_VERSION="${GITHUB_REF#refs/tags/v}"
+        PUBSPEC_VERSION=$(grep '^version:' pubspec.yaml | cut -d' ' -f2)
+        if [ "$TAG_VERSION" != "$PUBSPEC_VERSION" ]; then
+          echo "Error: Tag version v$TAG_VERSION does not match pubspec.yaml version $PUBSPEC_VERSION"
+          exit 1
+        fi
+        echo "Version check passed: v$TAG_VERSION"
+    
     - name: Install dependencies
       run: flutter pub get
     

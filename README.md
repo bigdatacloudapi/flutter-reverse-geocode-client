@@ -46,7 +46,7 @@ print(location.countryName); // Japanese country name
 
 ## How It Works
 
-1. **GPS first** — `GeoLocation.detect()` requests the device's current GPS coordinates via the `geolocator` package with `maximumAge: 0` to get a fresh fix
+1. **GPS first** — `GeoLocation.detect()` requests a fresh position with `Geolocator.getCurrentPosition` (never the last-known position)
 2. **Automatic fallback** — If GPS permission is denied or unavailable, the API automatically resolves location from the device's IP address
 3. **Reverse geocode** — Coordinates (or IP) are sent to BigDataCloud's free API endpoint which returns locality data
 4. **No API key** — The client endpoint is completely free with no authentication required
@@ -64,7 +64,7 @@ static Future<LocationData> detect({
 ```
 
 **Throws:**
-- `FairUseViolationException` — HTTP 402, IP address banned for fair-use violations
+- `FairUseViolationException` — HTTP 402, IP address temporarily banned for fair-use violations
 - `ReverseGeocodeException` — Other API errors (e.g., HTTP 400 for invalid coordinates)
 
 ### `LocationData` Fields
@@ -119,15 +119,15 @@ This library uses BigDataCloud's free client-side reverse geocoding API, governe
 
 **They resolve the current device's real-time GPS location only.** See the [Fair Use Policy](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api) for details.
 
-**This API is for client-side use only.** For server-side geocoding or if you need to geocode coordinates you already have, use BigDataCloud's [keyed Reverse Geocoding API](https://www.bigdatacloud.com/docs/sdks) instead.
+**This API is for client-side use only.** For server-side geocoding or if you need to geocode coordinates you already have, use BigDataCloud's [keyed Reverse Geocoding API](https://www.bigdatacloud.com/docs/reverse-geocoding/reverse-geocode-to-city-api) and [server-side SDKs](https://www.bigdatacloud.com/docs/sdks).
 
 Key rules:
-- **Fresh fixes only** — This library requests GPS coordinates with `maximumAge: 0` to get a fresh fix.
+- **Fresh fixes only** — This library requests a fresh position with `Geolocator.getCurrentPosition` (never the last-known position).
 - **No caller-supplied coordinates** — The public API does not accept coordinates as parameters. It resolves only the current device's real-time location.
-- **User consent required** — Coordinates are obtained via platform geolocation APIs with the user's explicit permission.
+- **User consent required** — Coordinates are obtained via platform geolocation APIs with the user's permission.
 - **IP fallback** — If location permission is denied or unavailable, the API is called with no coordinates, triggering IP-based geolocation.
 
-Violations result in a **402 error and your IP address being banned** (`FairUseViolationException`).
+Violations may result in a **temporary 402 error and your IP address being banned**. You can request a review to have the ban lifted (`FairUseViolationException`).
 
 ## Privacy
 
@@ -139,7 +139,7 @@ This library itself does not store or log coordinates on the device.
 
 BigDataCloud offers server-side geocoding with extended data:
 
-- **[Reverse Geocoding API](https://www.bigdatacloud.com/docs/api/free-reverse-geocode-to-city-api)** — Full documentation for the free tier
+- **[Keyed Reverse Geocoding API](https://www.bigdatacloud.com/docs/reverse-geocoding/reverse-geocode-to-city-api)** — Server-side API with 50,000 free queries per month
 - **[BigDataCloud SDKs](https://www.bigdatacloud.com/docs/sdks)** — Server-side SDKs for multiple languages
 - **[IP Geolocation](https://www.bigdatacloud.com/packages/ip-geolocation)** — Detailed IP-based location data
 

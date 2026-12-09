@@ -150,7 +150,8 @@ void main() {
         countryName: 'United States',
       );
 
-      expect(location.toString(), 'San Francisco, United States (ip geolocation)');
+      expect(
+          location.toString(), 'San Francisco, United States (ip geolocation)');
     });
   });
 }

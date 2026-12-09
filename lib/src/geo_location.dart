@@ -1,19 +1,20 @@
+import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'location_data.dart';
 
 /// Exception thrown when BigDataCloud API returns a 402 status code.
-/// This indicates the caller has been banned for fair-use policy violations.
+/// This indicates the caller has been temporarily banned for fair-use policy violations.
 class FairUseViolationException implements Exception {
   final String message;
 
   FairUseViolationException(this.message);
 
   @override
-  String toString() =>
-      'FairUseViolationException: $message\n\n'
-      'Your IP address has been banned for violating BigDataCloud\'s fair-use policy.\n'
+  String toString() => 'FairUseViolationException: $message\n\n'
+      'Your IP address has been temporarily banned for violating BigDataCloud\'s fair-use policy.\n'
       'The free client-side API is for resolving the current device\'s real-time location only.\n'
       'See: https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api';
 }
@@ -43,24 +44,20 @@ class GeoLocation {
   ///
   /// [language] — ISO 639-1 language code for locality names (default: 'en')
   ///
-  /// Throws [FairUseViolationException] if the IP has been banned (HTTP 402).
+  /// Throws [FairUseViolationException] if the IP has been temporarily banned (HTTP 402).
   /// Throws [ReverseGeocodeException] for other API errors.
   static Future<LocationData> detect({String language = 'en'}) async {
     Position? position;
 
     try {
-      final permission = await Geolocator.checkPermission();
+      var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
-        final requested = await Geolocator.requestPermission();
-        if (requested == LocationPermission.denied ||
-            requested == LocationPermission.deniedForever) {
-          position = null;
-        }
+        permission = await Geolocator.requestPermission();
       }
 
-      if (position == null &&
-          permission != LocationPermission.deniedForever &&
-          permission != LocationPermission.denied) {
+      if ((permission == LocationPermission.whileInUse ||
+              permission == LocationPermission.always) &&
+          await Geolocator.isLocationServiceEnabled()) {
         position = await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(
             accuracy: LocationAccuracy.best,
@@ -88,10 +85,13 @@ class GeoLocation {
   /// [latitude] — GPS latitude (optional)
   /// [longitude] — GPS longitude (optional)
   /// [language] — ISO 639-1 language code (default: 'en')
-  static Future<LocationData> _reverseGeocode({
+  /// [client] — HTTP client for testing purposes
+  @visibleForTesting
+  static Future<LocationData> reverseGeocode({
     double? latitude,
     double? longitude,
     String language = 'en',
+    http.Client? client,
   }) async {
     final params = <String, String>{
       'localityLanguage': language,
@@ -103,11 +103,16 @@ class GeoLocation {
     }
 
     final uri = Uri.parse(_apiUrl).replace(queryParameters: params);
-    final response = await http.get(uri);
+    final httpClient = client ?? http.Client();
+    final response = await httpClient.get(uri);
+
+    if (client == null) {
+      httpClient.close();
+    }
 
     if (response.statusCode == 402) {
       throw FairUseViolationException(
-        'HTTP 402: Fair-use policy violation. IP address banned.',
+        'HTTP 402: Fair-use policy violation. IP address temporarily banned.',
       );
     }
 
@@ -133,11 +138,15 @@ class GeoLocation {
     final json = jsonDecode(response.body) as Map<String, dynamic>;
     return LocationData.fromJson(json);
   }
-}
 
-class TimeoutException implements Exception {
-  final String message;
-  TimeoutException(this.message);
-  @override
-  String toString() => message;
+  static Future<LocationData> _reverseGeocode({
+    double? latitude,
+    double? longitude,
+    String language = 'en',
+  }) =>
+      reverseGeocode(
+        latitude: latitude,
+        longitude: longitude,
+        language: language,
+      );
 }

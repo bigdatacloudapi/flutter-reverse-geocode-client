@@ -24,7 +24,6 @@ jobs:
     
     - name: Verify formatting
       run: dart format --output=none --set-exit-if-changed .
-      continue-on-error: true
     
     - name: Analyse code
       run: flutter analyze

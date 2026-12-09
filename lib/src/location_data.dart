@@ -77,8 +77,9 @@ class LocationData {
 
   @override
   String toString() {
-    final sourceStr =
-        lookupSource == LookupSource.coordinates ? 'coordinates' : 'ip geolocation';
+    final sourceStr = lookupSource == LookupSource.coordinates
+        ? 'coordinates'
+        : 'ip geolocation';
     return '$city, $countryName ($sourceStr)';
   }
 }
