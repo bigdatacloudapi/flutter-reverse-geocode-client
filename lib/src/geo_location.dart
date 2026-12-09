@@ -1,7 +1,5 @@
-import 'dart:async';
-import 'package:geolocator/geolocator.dart';
-import 'api_client.dart';
 import 'location_data.dart';
+import 'geo_location_internal.dart';
 
 /// Exception thrown when BigDataCloud API returns a 402 status code.
 /// This indicates the caller has been temporarily banned for fair-use policy violations.
@@ -41,36 +39,6 @@ class GeoLocation {
   ///
   /// Throws [FairUseViolationException] if the IP has been temporarily banned (HTTP 402).
   /// Throws [ReverseGeocodeException] for other API errors.
-  static Future<LocationData> detect({String language = 'en'}) async {
-    Position? position;
-
-    try {
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-
-      if ((permission == LocationPermission.whileInUse ||
-              permission == LocationPermission.always) &&
-          await Geolocator.isLocationServiceEnabled()) {
-        position = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.best,
-            timeLimit: Duration(seconds: 10),
-          ),
-        ).timeout(
-          const Duration(seconds: 10),
-          onTimeout: () => throw TimeoutException('GPS timeout'),
-        );
-      }
-    } catch (e) {
-      position = null;
-    }
-
-    return ApiClient.reverseGeocode(
-      latitude: position?.latitude,
-      longitude: position?.longitude,
-      language: language,
-    );
-  }
+  static Future<LocationData> detect({String language = 'en'}) =>
+      detectInternal(language: language);
 }
