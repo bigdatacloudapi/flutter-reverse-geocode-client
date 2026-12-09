@@ -1,38 +1,44 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
 import 'location_data.dart';
+import 'geo_location_internal.dart';
+
+/// Exception thrown when BigDataCloud API returns a 402 status code.
+/// This indicates the caller has been temporarily banned for fair-use policy violations.
+class FairUseViolationException implements Exception {
+  final String message;
+
+  FairUseViolationException(this.message);
+
+  @override
+  String toString() => 'FairUseViolationException: $message\n\n'
+      'Your IP address has been temporarily banned for violating BigDataCloud\'s fair-use policy.\n'
+      'The free client-side API is for resolving the current device\'s real-time location only.\n'
+      'See: https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api';
+}
+
+/// Exception thrown when the API returns an error response.
+class ReverseGeocodeException implements Exception {
+  final int statusCode;
+  final String message;
+
+  ReverseGeocodeException(this.statusCode, this.message);
+
+  @override
+  String toString() => 'ReverseGeocodeException ($statusCode): $message';
+}
 
 /// Free reverse geocoding powered by BigDataCloud.
-/// No API key needed. Works with any GPS coordinates or falls back to IP geolocation.
+/// No API key needed. Resolves the current device's real-time GPS location only.
 class GeoLocation {
-  static const String _apiUrl =
-      'https://api.bigdatacloud.net/data/reverse-geocode-client';
-
-  /// Reverse geocode coordinates to location data.
-  /// If no coordinates provided, uses IP geolocation fallback.
+  /// Automatically detects the user's location.
   ///
-  /// [latitude] — GPS latitude (optional)
-  /// [longitude] — GPS longitude (optional)
-  /// [language] — ISO 639-1 language code (default: 'en')
-  static Future<LocationData> _reverseGeocode({
-    required double latitude,
-    required double longitude,
-    String language = 'en',
-  }) async {
-    final params = <String, String>{
-      'localityLanguage': language,
-      'latitude': latitude.toString(),
-      'longitude': longitude.toString(),
-    };
-
-    final uri = Uri.parse(_apiUrl).replace(queryParameters: params);
-    final response = await http.get(uri);
-
-    if (response.statusCode != 200) {
-      throw Exception('BigDataCloud API returned ${response.statusCode}');
-    }
-
-    final json = jsonDecode(response.body) as Map<String, dynamic>;
-    return LocationData.fromJson(json);
-  }
+  /// Attempts to get the device's current GPS position first. If location
+  /// permission is denied or unavailable, calls the API with no coordinates
+  /// to fall back to IP geolocation.
+  ///
+  /// [language] — ISO 639-1 language code for locality names (default: 'en')
+  ///
+  /// Throws [FairUseViolationException] if the IP has been temporarily banned (HTTP 402).
+  /// Throws [ReverseGeocodeException] for other API errors.
+  static Future<LocationData> detect({String language = 'en'}) =>
+      detectInternal(language: language);
 }
