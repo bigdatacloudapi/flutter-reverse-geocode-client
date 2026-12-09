@@ -122,12 +122,18 @@ This library uses BigDataCloud's free client-side reverse geocoding API, governe
 **This API is for client-side use only.** For server-side geocoding or if you need to geocode coordinates you already have, use BigDataCloud's [keyed Reverse Geocoding API](https://www.bigdatacloud.com/docs/sdks) instead.
 
 Key rules:
-- **Fresh fixes only** — This library requests GPS coordinates with `maximumAge: 0` to get a fresh fix. Coordinates are not cached or persisted on the device.
+- **Fresh fixes only** — This library requests GPS coordinates with `maximumAge: 0` to get a fresh fix.
 - **No caller-supplied coordinates** — The public API does not accept coordinates as parameters. It resolves only the current device's real-time location.
 - **User consent required** — Coordinates are obtained via platform geolocation APIs with the user's explicit permission.
 - **IP fallback** — If location permission is denied or unavailable, the API is called with no coordinates, triggering IP-based geolocation.
 
 Violations result in a **402 error and your IP address being banned** (`FairUseViolationException`).
+
+## Privacy
+
+Requests to this free endpoint carry no API key, so BigDataCloud cannot link them to any app, website or person. BigDataCloud does not log requests in full; it keeps only limited samples of request data for service monitoring and abuse prevention. See the [BigDataCloud Privacy and Cookie Policy](https://www.bigdatacloud.com/privacy-and-cookie-policy).
+
+This library itself does not store or log coordinates on the device.
 
 ## Need More?
 
